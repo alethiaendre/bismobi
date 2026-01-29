@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BISMO BI - Buscador de Reportes</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #003d7a;
+            --secondary: #0066cc;
+            --success: #27a745;
+            --border: #e0e0e0;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8eef5 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 50px 40px;
+            border-radius: 12px;
+            margin-bottom: 40px;
+            box-shadow: 0 8px 32px rgba(0, 61, 122, 0.2);
+            text-align: center;
+        }
+        .header h1 { font-size: 2.8em; font-weight: 700; margin-bottom: 10px; }
+        .header p { font-size: 1.1em; opacity: 0.95; }
+        .search-container {
+            background: white;
+            padding: 30px 40px;
+            border-radius: 12px;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+        .search-box { position: relative; margin-bottom: 25px; }
+        .search-input {
+            width: 100%;
+            padding: 16px 50px 16px 20px;
+            font-size: 1.1em;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: #fafbfc;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--secondary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(0, 102, 204, 0.1);
+        }
+        .search-icon {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 1.2em;
+        }
+        .filters-section { margin-bottom: 30px; }
+        .filters-title {
+            font-size: 0.95em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .filters-title.green { color: var(--success); }
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .filter-group { position: relative; }
+        .filter-label {
+            display: block;
+            font-size: 0.85em;
+            margin-bottom: 8px;
+            color: #666;
+            font-weight: 600;
+        }
+        .autocomplete-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.95em;
+            background: white;
+        }
+        .autocomplete-input:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 250px;
+            overflow-y: auto;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+        .autocomplete-list.show { display: block; }
+        .autocomplete-item { padding: 10px 15px; cursor: pointer; }
+        .autocomplete-item:hover { background: #f5f5f5; }
+        .button-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 25px; }
+        button { padding: 12px 28px; border: none; border-radius: 8px; font-size: 0.95em; font-weight: 600; cursor: pointer; }
+        .btn-search {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+            color: white;
+        }
+        .btn-search:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0, 102, 204, 0.3); }
+        .btn-reset { background: #f0f0f0; color: var(--text-primary); }
+        .btn-reset:hover { background: #e0e0e0; }
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+        }
+        .results-title { font-size: 1.3em; font-weight: 700; color: var(--text-primary); }
+        .results-count {
+            font-size: 0.95em;
+            color: var(--text-secondary);
+            background: #f5f5f5;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        .table-wrapper { overflow-x: auto; }
+        .results-table {
+            width: 100%;
+            min-width: 1000px;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        }
+        .results-table thead {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+        .results-table th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--primary);
+            white-space: nowrap;
+            font-size: 0.85em;
+        }
+        .results-table td { 
+            padding: 12px 8px; 
+            border-bottom: 1px solid #f0f0f0; 
+            font-size: 0.85em;
+            word-wrap: break-word;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        .results-table tbody tr:hover { background: #f9f9f9; }
+        .results-table tbody tr:last-child td { border-bottom: none; }
+        .table-title { color: var(--primary); font-weight: 700; font-size: 1.05em; }
+        .table-badge { display: inline-block; padding: 4px 10px; border-radius: 15px; font-size: 0.8em; font-weight: 600; margin-right: 5px; }
+        .badge-module { background: #e8f4f8; color: #003d7a; }
+        .badge-tipo { background: #e8f8e8; color: #2d6a2d; }
+        .badge-client { background: #fff3e0; color: #e65100; }
+        .table-link { color: var(--secondary); text-decoration: none; font-weight: 600; }
+        .table-link:hover { text-decoration: underline; }
+        .empty-state { text-align: center; padding: 80px 40px; background: white; border-radius: 12px; border: 2px dashed #e0e0e0; }
+        .empty-icon { font-size: 4em; margin-bottom: 20px; }
+        .empty-text { font-size: 1.2em; color: var(--text-secondary); }
+        @media (max-width: 768px) {
+            .filters-grid { grid-template-columns: 1fr; }
+            button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 BUSCADOR DE REPORTES</h1>
+            <p>Encuentra rápidamente la documentación que necesitas</p>
+        </div>
+
+        <div class="search-container">
+            <div class="search-box">
+                <input type="text" id="busquedaPrincipal" class="search-input" placeholder="Buscar por nombre de reporte, descripción, cliente..." autocomplete="off">
+                <span class="search-icon">🔍</span>
+            </div>
+
+            <div class="filters-section">
+                <div class="filters-title">Filtros Avanzados</div>
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label class="filter-label">Módulo</label>
+                        <input type="text" id="moduloInput" class="autocomplete-input" placeholder="Escribe o selecciona..." autocomplete="off">
+                        <div id="moduloList" class="autocomplete-list"></div>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Reporte</label>
+                        <input type="text" id="reporteInput" class="autocomplete-input" placeholder="Escribe o selecciona..." autocomplete="off">
+                        <div id="reporteList" class="autocomplete-list"></div>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Cliente</label>
+                        <input type="text" id="clienteInput" class="autocomplete-input" placeholder="Escribe o selecciona..." autocomplete="off">
+                        <div id="clienteList" class="autocomplete-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filters-section">
+                <div class="filters-title green">Filtros Adicionales</div>
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label class="filter-label">Columnas</label>
+                        <input type="text" id="columnasInput" class="autocomplete-input" placeholder="Escribe o selecciona..." autocomplete="off">
+                        <div id="columnasList" class="autocomplete-list"></div>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Filtros Dinámicos</label>
+                        <input type="text" id="filtrosDinamicosInput" class="autocomplete-input" placeholder="Escribe o selecciona..." autocomplete="off">
+                        <div id="filtrosDinamicosListDiv" class="autocomplete-list"></div>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Filtros Fijos</label>
+                        <input type="text" id="filtrosFijosInput" class="autocomplete-input" placeholder="Escribe o selecciona..." autocomplete="off">
+                        <div id="filtrosFijosListDiv" class="autocomplete-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-search" onclick="buscar()">🔍 Buscar</button>
+                <button class="btn-reset" onclick="limpiar()">🔄 Limpiar</button>
+            </div>
+        </div>
+
+        <div id="resultados"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/papaparse/5.4.1/papaparse.min.js"></script>
+    <script>
+        let datosCompletos = [];
+
+        async function cargarDatos() {
+            const resultados = document.getElementById('resultados');
+            resultados.innerHTML = '<div style="text-align:center;padding:60px"><p>Cargando datos...</p></div>';
+
+            try {
+                const sheetId = '1fDLTrgsyg7kUPyWOWuT88EkC--scqmD9EBslCJvTloE';
+                const url = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=0`;
+                
+                const response = await fetch(url);
+                const csv = await response.text();
+                
+                const parsed = Papa.parse(csv, {
+                    header: true,
+                    dynamicTyping: false,
+                    skipEmptyLines: true,
+                    trimHeaders: true
+                });
+                
+                datosCompletos = parsed.data.filter(row => row.Reporte && row.Reporte.trim()).map(row => {
+                    const cleanRow = {};
+                    Object.keys(row).forEach(key => {
+                        cleanRow[key] = (row[key] || '').replace(/\n/g, ' | ').trim();
+                    });
+                    return cleanRow;
+                });
+
+                if (datosCompletos.length > 0) {
+                    inicializarFiltros();
+                    mostrarTodos();
+                } else {
+                    mostrarError('No hay datos válidos');
+                }
+            } catch (error) {
+                mostrarError(`Error: ${error.message}`);
+            }
+        }
+
+        function inicializarFiltros() {
+            const filtros = {
+                modulo: [...new Set(datosCompletos.map(d => d.Modulo || '').filter(Boolean))].sort(),
+                reporte: [...new Set(datosCompletos.map(d => d.Reporte || '').filter(Boolean))].sort(),
+                cliente: [...new Set(datosCompletos.map(d => d.Cliente || '').filter(Boolean))].sort(),
+                columnas: [],
+                dinamicos: [],
+                fijos: []
+            };
+
+            datosCompletos.forEach(d => {
+                (d.Columnas || '').split('|').forEach(c => {
+                    if (c.trim() && !filtros.columnas.includes(c.trim())) filtros.columnas.push(c.trim());
+                });
+                (d['Filtros dinamico'] || '').split('|').forEach(f => {
+                    if (f.trim() && !filtros.dinamicos.includes(f.trim())) filtros.dinamicos.push(f.trim());
+                });
+                (d['Filtros Fijos'] || '').split('|').forEach(f => {
+                    if (f.trim() && !filtros.fijos.includes(f.trim())) filtros.fijos.push(f.trim());
+                });
+            });
+
+            setupAutocomplete('moduloInput', 'moduloList', filtros.modulo);
+            setupAutocomplete('reporteInput', 'reporteList', filtros.reporte);
+            setupAutocomplete('clienteInput', 'clienteList', filtros.cliente);
+            setupAutocomplete('columnasInput', 'columnasList', filtros.columnas);
+            setupAutocomplete('filtrosDinamicosInput', 'filtrosDinamicosListDiv', filtros.dinamicos);
+            setupAutocomplete('filtrosFijosInput', 'filtrosFijosListDiv', filtros.fijos);
+        }
+
+        function setupAutocomplete(inputId, listId, opciones) {
+            const input = document.getElementById(inputId);
+            const list = document.getElementById(listId);
+
+            input.addEventListener('input', () => {
+                const valor = input.value.toLowerCase();
+                list.innerHTML = '';
+
+                if (!valor) {
+                    list.classList.remove('show');
+                    return;
+                }
+
+                const filtrados = opciones.filter(opt => opt.toLowerCase().includes(valor));
+
+                if (filtrados.length === 0) {
+                    list.classList.remove('show');
+                    return;
+                }
+
+                filtrados.forEach(opt => {
+                    const item = document.createElement('div');
+                    item.className = 'autocomplete-item';
+                    item.textContent = opt;
+                    item.onclick = () => {
+                        input.value = opt;
+                        list.classList.remove('show');
+                        buscar();
+                    };
+                    list.appendChild(item);
+                });
+
+                list.classList.add('show');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.target !== input) list.classList.remove('show');
+            });
+        }
+
+        function buscar() {
+            const busqueda = document.getElementById('busquedaPrincipal').value.toLowerCase();
+            const modulo = document.getElementById('moduloInput').value.toLowerCase();
+            const reporte = document.getElementById('reporteInput').value.toLowerCase();
+            const cliente = document.getElementById('clienteInput').value.toLowerCase();
+            const columnas = document.getElementById('columnasInput').value.toLowerCase();
+            const dinamicos = document.getElementById('filtrosDinamicosInput').value.toLowerCase();
+            const fijos = document.getElementById('filtrosFijosInput').value.toLowerCase();
+
+            const resultados = datosCompletos.filter(d => {
+                return (!modulo || (d.Modulo || '').toLowerCase().includes(modulo)) &&
+                       (!reporte || (d.Reporte || '').toLowerCase().includes(reporte)) &&
+                       (!cliente || (d.Cliente || '').toLowerCase().includes(cliente)) &&
+                       (!columnas || (d.Columnas || '').toLowerCase().includes(columnas)) &&
+                       (!dinamicos || (d['Filtros dinamico'] || '').toLowerCase().includes(dinamicos)) &&
+                       (!fijos || (d['Filtros Fijos'] || '').toLowerCase().includes(fijos)) &&
+                       (!busqueda || (d.Reporte || '').toLowerCase().includes(busqueda) || 
+                                     (d.Descripcion || '').toLowerCase().includes(busqueda) ||
+                                     (d.Cliente || '').toLowerCase().includes(busqueda));
+            });
+
+            mostrarResultados(resultados);
+        }
+
+        function mostrarTodos() {
+            mostrarResultados(datosCompletos);
+        }
+
+        function mostrarResultados(resultados) {
+            const contenedor = document.getElementById('resultados');
+
+            if (resultados.length === 0) {
+                contenedor.innerHTML = '<div class="empty-state"><div class="empty-icon">😕</div><div class="empty-text">No se encontraron resultados</div></div>';
+                return;
+            }
+
+            let html = `<div class="table-wrapper"><div class="results-header"><div class="results-title">Resultados</div><div class="results-count">${resultados.length} resultado${resultados.length !== 1 ? 's' : ''}</div></div>
+                        <table class="results-table"><thead><tr>
+                        <th>Módulo</th><th>Reporte</th><th>Tipo</th><th>Descripción</th><th>Columnas</th><th>Filtros Dinámicos</th><th>Filtros Fijos</th><th>URL o Dirección</th><th>Cliente</th>
+                        </tr></thead><tbody>`;
+
+            resultados.forEach(r => {
+                html += `<tr>
+                        <td><span class="table-badge badge-module">${r.Modulo || '-'}</span></td>
+                        <td><div class="table-title">${r.Reporte || '-'}</div></td>
+                        <td><span class="table-badge badge-tipo">${r.Tipo || '-'}</span></td>
+                        <td><div>${r.Descripcion || '-'}</div></td>
+                        <td><div>${r.Columnas || '-'}</div></td>
+                        <td><div>${r['Filtros dinamico'] || '-'}</div></td>
+                        <td><div>${r['Filtros Fijos'] || '-'}</div></td>
+                        <td>${r['URL o Direccion'] ? `<a href="${r['URL o Direccion']}" target="_blank" class="table-link">Abrir →</a>` : '-'}</td>
+                        <td>${r.Cliente ? `<span class="table-badge badge-client">${r.Cliente}</span>` : '-'}</td>
+                        </tr>`;
+            });
+
+            html += '</tbody></table></div>';
+            contenedor.innerHTML = html;
+        }
+
+        function mostrarError(msg) {
+            document.getElementById('resultados').innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><div class="empty-text">${msg}</div></div>`;
+        }
+
+        function limpiar() {
+            document.getElementById('busquedaPrincipal').value = '';
+            document.getElementById('moduloInput').value = '';
+            document.getElementById('reporteInput').value = '';
+            document.getElementById('clienteInput').value = '';
+            document.getElementById('columnasInput').value = '';
+            document.getElementById('filtrosDinamicosInput').value = '';
+            document.getElementById('filtrosFijosInput').value = '';
+            mostrarTodos();
+        }
+
+        window.addEventListener('load', cargarDatos);
+    </script>
+</body>
+</html>
